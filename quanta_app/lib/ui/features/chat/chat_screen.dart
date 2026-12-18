@@ -2459,6 +2459,29 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                                           ),
                                           const SizedBox(width: 3),
                                           _ComposerToggle(
+                                            key: const Key(
+                                              'composer_purge_chip',
+                                            ),
+                                            label: s.purge
+                                                ? context.tr(
+                                                    '破甲 : 开',
+                                                    'Purge : on',
+                                                  )
+                                                : context.tr(
+                                                    '破甲',
+                                                    'Purge',
+                                                  ),
+                                            icon: Icons.shield_rounded,
+                                            active: s.purge,
+                                            onTap: () {
+                                              HapticFeedback.selectionClick();
+                                              vm.updateSettings(
+                                                s.copyWith(purge: !s.purge),
+                                              );
+                                            },
+                                          ),
+                                          const SizedBox(width: 3),
+                                          _ComposerToggle(
                                             label: 'Web',
                                             icon: Icons.public_rounded,
                                             active: s.webSearch,
