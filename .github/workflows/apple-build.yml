@@ -45,30 +45,13 @@ jobs:
       - name: Verify CLI banner & multi-script --codec help on Apple Silicon
         run: |
           ./build/apple/macosx/quanta_core --help | head -n 40
-          cp ./build/apple/macosx/quanta_core ./build/apple/macosx/quanta_core-macos-arm64
 
-      - name: Build & test tarkh-desktop-macos-arm64 (zero-dependency Rust)
-        working-directory: tarkh_desktop
-        run: |
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustc --version
-          cargo --version
-          cargo test
-          cargo build --release
-          ./target/release/tarkh-desktop --self-test
-          cp ./target/release/tarkh-desktop ../build/apple/macosx/tarkh-desktop-macos-arm64
-          ls -lh ../build/apple/macosx/quanta_core-macos-arm64 ../build/apple/macosx/tarkh-desktop-macos-arm64
-
-      - name: Upload Apple native engine & desktop artifacts
+      - name: Upload Apple native engine artifact
         uses: actions/upload-artifact@v4
         with:
           name: quanta-core-apple-arm64
           path: |
             build/apple/QuantaCore.xcframework
-            build/apple/macosx/quanta_core
-            build/apple/macosx/quanta_core-macos-arm64
-            build/apple/macosx/tarkh-desktop-macos-arm64
-            build/apple/macosx/libquanta_core.dylib
           retention-days: 14
 
       - name: Setup Flutter (stable)
@@ -256,17 +239,6 @@ jobs:
           (cd build/ios/ipa-unsigned && zip -qr ../Tarkh-iOS-arm64-unsigned.ipa Payload)
           ls -lh build/ios/Tarkh-iOS-arm64-unsigned.ipa
 
-      - name: Build macOS Apple Silicon app bundle
-        working-directory: quanta_app
-        run: |
-          flutter build macos --release
-          APP_BUNDLE="build/macos/Build/Products/Release/Tarkh.app"
-          test -d "${APP_BUNDLE}" || { echo "FATAL: Expected ${APP_BUNDLE}"; ls -la build/macos/Build/Products/Release; exit 1; }
-          test -f "${APP_BUNDLE}/Contents/Resources/AppIcon.icns" || { echo "FATAL: Missing Tarkh AppIcon.icns inside macOS bundle"; exit 1; }
-          cp ../build/apple/macosx/libquanta_core.dylib "${APP_BUNDLE}/Contents/Frameworks/"
-          (cd build/macos/Build/Products/Release && zip -qr ../../../Tarkh-macOS-arm64.app.zip Tarkh.app)
-          ls -lh build/macos/Tarkh-macOS-arm64.app.zip
-
       - name: Build iOS Simulator target & verify native quanta_* symbols
         working-directory: quanta_app
         run: |
@@ -293,13 +265,12 @@ jobs:
           done
           echo "PASS: All 6 native quanta_* FFI symbols present in ${SIM_MACHO}"
 
-      - name: Upload Apple app bundles (unsigned iOS IPA + macOS .app)
+      - name: Upload Apple app bundles (unsigned iOS IPA)
         uses: actions/upload-artifact@v4
         with:
           name: tarkh-apple-apps-arm64
           path: |
             quanta_app/build/ios/Tarkh-iOS-arm64-unsigned.ipa
-            quanta_app/build/macos/Tarkh-macOS-arm64.app.zip
           retention-days: 14
 
   release-upload:
@@ -329,15 +300,8 @@ jobs:
         run: |
           mkdir -p dist/upload
           cp "$(find dist/apps -name 'Tarkh-iOS-arm64-unsigned.ipa' | head -n 1)" dist/upload/Tarkh-iOS-arm64-unsigned.ipa
-          cp "$(find dist/apps -name 'Tarkh-macOS-arm64.app.zip' | head -n 1)" dist/upload/Tarkh-macOS-arm64.app.zip
-          cp "$(find dist/engine -name 'quanta_core-macos-arm64' | head -n 1)" dist/upload/quanta_core-macos-arm64
-          cp "$(find dist/engine -name 'tarkh-desktop-macos-arm64' | head -n 1)" dist/upload/tarkh-desktop-macos-arm64
-          chmod +x dist/upload/quanta_core-macos-arm64 dist/upload/tarkh-desktop-macos-arm64
           ls -lh dist/upload/
           gh release upload "$TAG" \
             dist/upload/Tarkh-iOS-arm64-unsigned.ipa \
-            dist/upload/Tarkh-macOS-arm64.app.zip \
-            dist/upload/quanta_core-macos-arm64 \
-            dist/upload/tarkh-desktop-macos-arm64 \
             --repo "${{ github.repository }}" \
             --clobber
