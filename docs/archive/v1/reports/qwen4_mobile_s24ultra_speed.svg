@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#E4E4E7" stroke-width="0.7" opacity="0.48"/>
+    </pattern>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace; }
+    </style>
+  </defs>
+  <rect width="1280" height="720" fill="#F7F8FA"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+
+  <!-- Top Header -->
+  <circle cx="44" cy="40" r="5" fill="#2D6A4F"/>
+  <text x="58" y="44" class="mono" font-size="12" font-weight="600" fill="#52525B" letter-spacing="0.06em">TARKH v1.3.1 · QUANTA_CORE v6.3 · GALAXY S24 ULTRA (12 GB · SNAPDRAGON 8 GEN 3 i8mm)</text>
+  <rect x="1116" y="26" width="124" height="26" rx="8" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1178" y="43" text-anchor="middle" class="mono" font-size="11.5" font-weight="600" fill="#18181B">rubentorney.com</text>
+
+  <text x="40" y="88" class="sans" font-size="30" font-weight="800" fill="#111111" letter-spacing="-0.03em">Qwen4-35B-A3B Mobile — quanta_core v6.3 on Galaxy S24 Ultra (12 GB)</text>
+
+  <!-- 3 KPI Cards -->
+  <g filter="url(#sh)">
+    <rect x="40" y="108" width="384" height="104" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+    <rect x="448" y="108" width="384" height="104" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+    <rect x="856" y="108" width="384" height="104" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+  </g>
+
+  <!-- KPI 1 -->
+  <text x="64" y="136" class="mono" font-size="11" font-weight="600" fill="#71717A" letter-spacing="0.06em">PREFILL pp128 · 96E-TURBO (prepack=1)</text>
+  <text x="64" y="178" class="sans" font-size="38" font-weight="800" fill="#111111" letter-spacing="-0.03em">67.02<tspan font-size="18" font-weight="600" fill="#52525B"> tok/s</tspan></text>
+  <rect x="308" y="150" width="96" height="24" rx="7" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="356" y="166" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#2D6A4F">0 MAJFLT</text>
+  <text x="64" y="199" class="mono" font-size="11" fill="#52525B">10.10 GiB · pp256 55.2 t/s · TileQ4_0_4r i8mm</text>
+
+  <!-- KPI 2 -->
+  <text x="472" y="136" class="mono" font-size="11" font-weight="600" fill="#71717A" letter-spacing="0.06em">PEAK DECODE · 96E-TURBO (CLI / LIVE)</text>
+  <text x="472" y="178" class="sans" font-size="38" font-weight="800" fill="#111111" letter-spacing="-0.03em">32.34<tspan font-size="18" font-weight="600" fill="#52525B"> tok/s</tspan></text>
+  <rect x="700" y="150" width="112" height="24" rx="7" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="756" y="166" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#2D6A4F">25.73 LIVE</text>
+  <text x="472" y="199" class="mono" font-size="11" fill="#52525B">+56.4% Live HTTP MTP (14.27 → 22.32 Exact)</text>
+
+  <!-- KPI 3 -->
+  <text x="880" y="136" class="mono" font-size="11" font-weight="600" fill="#71717A" letter-spacing="0.06em">256E-UNPRUNED (15.42 GiB · 0% PRUNED)</text>
+  <text x="880" y="178" class="sans" font-size="38" font-weight="800" fill="#111111" letter-spacing="-0.03em">17.06<tspan font-size="18" font-weight="600" fill="#52525B"> tok/s</tspan></text>
+  <rect x="1106" y="150" width="114" height="24" rx="7" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="1163" y="166" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#2D6A4F">0% PRUNED</text>
+  <text x="880" y="199" class="mono" font-size="11" fill="#52525B">17.83 B=1 · 16.68 Py / 17.06 Math (+38–60%)</text>
+
+  <!-- Two Main Benchmark Cards -->
+  <g filter="url(#sh)">
+    <rect x="40" y="232" width="586" height="432" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+    <rect x="654" y="232" width="586" height="432" rx="16" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+  </g>
+
+  <!-- Left Panel Header -->
+  <text x="64" y="264" class="sans" font-size="17" font-weight="700" fill="#111111">Qwen4-35B-A3B · 96E-Turbo (10.10 GiB)</text>
+  <text x="64" y="284" class="mono" font-size="11" fill="#71717A">100% RAM-resident LRU (3,840 slots) · prepack=1 · Live HTTP SSE &amp; CLI</text>
+  <line x1="64" y1="296" x2="602" y2="296" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="64" y="327" class="sans" font-size="12.5" font-weight="500" fill="#18181B">Wave 7 Live HTTP MTP (old)</text>
+  <rect x="64" y="335" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="335" width="186" height="14" rx="5" fill="#D4D4D8"/>
+  <text x="518" y="346" class="mono" font-size="12.5" font-weight="600" fill="#111111">14.27 t/s</text>
+  <text x="64" y="381" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 CLI Plain B=1 (Exact)</text>
+  <rect x="512" y="368" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="554" y="381" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">0 majflt</text>
+  <rect x="64" y="389" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="389" width="257" height="14" rx="5" fill="#A1A1AA"/>
+  <text x="518" y="400" class="mono" font-size="12.5" font-weight="600" fill="#111111">19.75 t/s</text>
+  <text x="64" y="435" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live HTTP MTP (K=8 Exact)</text>
+  <rect x="512" y="422" width="84" height="19" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="554" y="435" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#2D6A4F">+56% vs W7</text>
+  <rect x="64" y="443" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="443" width="290" height="14" rx="5" fill="#52525B"/>
+  <text x="518" y="454" class="mono" font-size="12.5" font-weight="600" fill="#111111">22.32 t/s</text>
+  <text x="64" y="489" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live HTTP MTP (Flat-6)</text>
+  <rect x="512" y="476" width="84" height="19" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="554" y="489" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#2D6A4F">0 swap</text>
+  <rect x="64" y="497" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="497" width="312" height="14" rx="5" fill="#3F3F46"/>
+  <text x="518" y="508" class="mono" font-size="12.5" font-weight="600" fill="#111111">24.02 t/s</text>
+  <text x="64" y="543" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live HTTP DFlash2 (Exact)</text>
+  <rect x="512" y="530" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="554" y="543" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">0.14s TTFT</text>
+  <rect x="64" y="551" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="551" width="334" height="14" rx="5" fill="#27272A"/>
+  <text x="518" y="562" class="mono" font-size="12.5" font-weight="600" fill="#111111">25.73 t/s</text>
+  <text x="64" y="597" class="sans" font-size="12.5" font-weight="700" fill="#18181B">v6.3 CLI MTP k=4 + Flat-6</text>
+  <rect x="512" y="584" width="84" height="19" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="554" y="597" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#2D6A4F">85.7% acc</text>
+  <rect x="64" y="605" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="64" y="605" width="420" height="14" rx="5" fill="#111111"/>
+  <text x="518" y="616" class="mono" font-size="12.5" font-weight="700" fill="#111111">32.34 t/s</text>
+
+  <!-- Right Panel Header -->
+  <text x="678" y="264" class="sans" font-size="17" font-weight="700" fill="#111111">Qwen4-35B-A3B · 256E-Unpruned (15.42 GiB)</text>
+  <text x="678" y="284" class="mono" font-size="11" fill="#71717A">0% pruned on 12 GB phone · 5,900 MiB KGSL lock (5,437 LRU slots) · 8.9/10 quality</text>
+  <line x1="678" y1="296" x2="1216" y2="296" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="678" y="323" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live FR Prose (K=8 Exact)</text>
+  <rect x="1126" y="310" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1168" y="323" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">100% exact</text>
+  <rect x="678" y="331" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="331" width="218" height="14" rx="5" fill="#D4D4D8"/>
+  <text x="1132" y="342" class="mono" font-size="12.5" font-weight="600" fill="#111111">9.38 t/s</text>
+  <text x="678" y="372" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live Math (K=8 Exact)</text>
+  <rect x="1126" y="359" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1168" y="372" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">100% exact</text>
+  <rect x="678" y="380" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="380" width="248" height="14" rx="5" fill="#A1A1AA"/>
+  <text x="1132" y="391" class="mono" font-size="12.5" font-weight="600" fill="#111111">10.68 t/s</text>
+  <text x="678" y="421" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live Python (K=8 Exact)</text>
+  <rect x="1126" y="408" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1168" y="421" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">100% exact</text>
+  <rect x="678" y="429" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="429" width="281" height="14" rx="5" fill="#71717A"/>
+  <text x="1132" y="440" class="mono" font-size="12.5" font-weight="600" fill="#111111">12.07 t/s</text>
+  <text x="678" y="470" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live JSON (K=8 Exact)</text>
+  <rect x="1126" y="457" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1168" y="470" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">0.18s TTFT</text>
+  <rect x="678" y="478" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="478" width="379" height="14" rx="5" fill="#52525B"/>
+  <text x="1132" y="489" class="mono" font-size="12.5" font-weight="600" fill="#111111">16.30 t/s</text>
+  <text x="678" y="519" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live Python (+hot-bias)</text>
+  <rect x="1126" y="506" width="84" height="19" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="1168" y="519" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#2D6A4F">+38.2%</text>
+  <rect x="678" y="527" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="527" width="388" height="14" rx="5" fill="#3F3F46"/>
+  <text x="1132" y="538" class="mono" font-size="12.5" font-weight="600" fill="#111111">16.68 t/s</text>
+  <text x="678" y="568" class="sans" font-size="12.5" font-weight="500" fill="#18181B">v6.3 Live Math (+hot-bias)</text>
+  <rect x="1126" y="555" width="84" height="19" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+  <text x="1168" y="568" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#2D6A4F">+59.7%</text>
+  <rect x="678" y="576" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="576" width="397" height="14" rx="5" fill="#27272A"/>
+  <text x="1132" y="587" class="mono" font-size="12.5" font-weight="600" fill="#111111">17.06 t/s</text>
+  <text x="678" y="617" class="sans" font-size="12.5" font-weight="700" fill="#18181B">v6.3 CLI Plain B=1 (98.7% LRU)</text>
+  <rect x="1126" y="604" width="84" height="19" rx="6" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+  <text x="1168" y="617" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#52525B">0 majflt</text>
+  <rect x="678" y="625" width="442" height="14" rx="5" fill="#F4F4F5"/>
+  <rect x="678" y="625" width="415" height="14" rx="5" fill="#111111"/>
+  <text x="1132" y="636" class="mono" font-size="12.5" font-weight="700" fill="#111111">17.83 t/s</text>
+
+  <!-- Footer -->
+  <text x="40" y="694" class="mono" font-size="11" fill="#71717A">Measured live on stock unrooted Samsung Galaxy S24 Ultra (12 GB, 7.16 GiB avail after RAM clean) · Dec-7 SymQ2 MTP (246 MiB) · DFlash2 (212 MiB) · github.com/RubenTorney/tarkh</text>
+</svg>

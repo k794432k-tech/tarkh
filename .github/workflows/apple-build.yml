@@ -1,0 +1,343 @@
+name: Apple Silicon & iOS Build (macos-latest)
+
+on:
+  push:
+    branches:
+      - main
+      - exp/wave10-qwen4-apple
+    paths:
+      - 'quanta_core/**'
+      - 'quanta_app/apple/**'
+      - 'quanta_app/lib/**'
+      - 'quanta_app/pubspec.*'
+      - 'tarkh_desktop/**'
+      - 'bin/build-ios-experimental.sh'
+      - 'scripts/stamp_apple_icons.py'
+      - '.github/workflows/apple-build.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: apple-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
+jobs:
+  apple-build:
+    name: Apple Silicon Engine, XCFramework, iOS (.ipa) & macOS (.app)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode & Apple Silicon host info
+        run: |
+          uname -a
+          sysctl -n machdep.cpu.brand_string || true
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk macosx --show-sdk-version
+
+      - name: Build QuantaCore.xcframework, macOS CLI, and run kernel + TARKH-VQ unit tests
+        run: |
+          chmod +x bin/build-ios-experimental.sh
+          ./bin/build-ios-experimental.sh
+
+      - name: Verify CLI banner & multi-script --codec help on Apple Silicon
+        run: |
+          ./build/apple/macosx/quanta_core --help | head -n 40
+          cp ./build/apple/macosx/quanta_core ./build/apple/macosx/quanta_core-macos-arm64
+
+      - name: Build & test tarkh-desktop-macos-arm64 (zero-dependency Rust)
+        working-directory: tarkh_desktop
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version
+          cargo --version
+          cargo test
+          cargo build --release
+          ./target/release/tarkh-desktop --self-test
+          cp ./target/release/tarkh-desktop ../build/apple/macosx/tarkh-desktop-macos-arm64
+          ls -lh ../build/apple/macosx/quanta_core-macos-arm64 ../build/apple/macosx/tarkh-desktop-macos-arm64
+
+      - name: Upload Apple native engine & desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quanta-core-apple-arm64
+          path: |
+            build/apple/QuantaCore.xcframework
+            build/apple/macosx/quanta_core
+            build/apple/macosx/quanta_core-macos-arm64
+            build/apple/macosx/tarkh-desktop-macos-arm64
+            build/apple/macosx/libquanta_core.dylib
+          retention-days: 14
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get & analyze
+        working-directory: quanta_app
+        run: |
+          flutter --version
+          flutter pub get
+          flutter analyze
+
+      - name: Scaffold iOS & macOS platforms, wire Swift bridges, Info.plist, and QuantaCoreApple pod
+        working-directory: quanta_app
+        run: |
+          flutter create --platforms=ios,macos --org com.rubentorney --project-name quanta_app .
+          python3 ../scripts/stamp_apple_icons.py --quanta-app .
+          cp apple/ios/Runner.entitlements ios/Runner/Runner.entitlements
+          cp apple/macos/DebugProfile.entitlements macos/Runner/DebugProfile.entitlements
+          cp apple/macos/Release.entitlements macos/Runner/Release.entitlements
+
+          # 1. Install Tarkh iOS AppDelegate + Bonjour/BLE L2CAP Peer Bridge into ios/Runner/
+          cp apple/ios/AppDelegate.swift ios/Runner/AppDelegate.swift
+          cp apple/TarkhPeerBridge.swift ios/Runner/TarkhPeerBridge.swift
+
+          # Register TarkhPeerBridge.swift in ios/Runner.xcodeproj and align deployment target to iOS 16.0
+          ruby -e '
+            require "xcodeproj"
+            proj = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+            target = proj.targets.find { |t| t.name == "Runner" } || raise("Runner target not found")
+            runner_group = proj.main_group.find_subpath("Runner", true)
+            unless runner_group.files.any? { |f| f.path == "TarkhPeerBridge.swift" }
+              ref = runner_group.new_file("TarkhPeerBridge.swift")
+              target.source_build_phase.add_file_reference(ref, true)
+            end
+            proj.build_configurations.each do |cfg|
+              cfg.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "x86_64"
+            end
+            target.build_configurations.each do |cfg|
+              cfg.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "16.0"
+              cfg.build_settings["CODE_SIGN_ENTITLEMENTS"] = "Runner/Runner.entitlements"
+              cfg.build_settings["EXCLUDED_ARCHS[sdk=iphonesimulator*]"] = "x86_64"
+            end
+            proj.save
+          '
+
+          # 2. Merge apple/ios/Info.plist.fragment cleanly into ios/Runner/Info.plist via plistlib
+          python3 -c '
+          import plistlib
+          with open("ios/Runner/Info.plist", "rb") as f:
+              base = plistlib.load(f)
+          with open("apple/ios/Info.plist.fragment", "rb") as f:
+              frag = plistlib.load(f)
+          base.update(frag)
+          with open("ios/Runner/Info.plist", "wb") as f:
+              plistlib.dump(base, f, sort_keys=False)
+          print("Merged Info.plist keys:", sorted(frag.keys()))
+          '
+
+          # 3. Stage QuantaCore.xcframework into local podspec directory + Frameworks and wire CocoaPods
+          rm -rf apple/ios/QuantaCore.xcframework ios/Frameworks/QuantaCore.xcframework macos/Frameworks/QuantaCore.xcframework
+          mkdir -p ios/Frameworks macos/Frameworks
+          cp -R ../build/apple/QuantaCore.xcframework apple/ios/QuantaCore.xcframework
+          cp -R ../build/apple/QuantaCore.xcframework ios/Frameworks/QuantaCore.xcframework
+          cp -R ../build/apple/QuantaCore.xcframework macos/Frameworks/QuantaCore.xcframework
+          cp ../build/apple/macosx/libquanta_core.dylib macos/Frameworks/
+          ls -la apple/ios/QuantaCore.xcframework
+
+          # Ensure ios/Podfile exists, set iOS 16.0 platform, and link QuantaCoreApple pod
+          flutter config --no-enable-swift-package-manager || true
+          flutter build ios --config-only --no-codesign || true
+          python3 -c '
+          import pathlib, re
+          podfile = pathlib.Path("ios/Podfile")
+          if not podfile.exists():
+              podfile.write_text(r"""platform :ios, '\''16.0'\''
+
+          ENV['\''COCOAPODS_DISABLE_STATS'\''] = '\''true'\''
+
+          project '\''Runner'\'', {
+            '\''Debug'\'' => :debug,
+            '\''Profile'\'' => :release,
+            '\''Release'\'' => :release,
+          }
+
+          def flutter_root
+            generated_xcode_build_settings_path = File.expand_path(File.join('\''..'\'', '\''Flutter'\'', '\''Generated.xcconfig'\''), __FILE__)
+            unless File.exist?(generated_xcode_build_settings_path)
+              raise "#{generated_xcode_build_settings_path} must exist. If you'\''re running pod install manually, make sure flutter pub get is executed first"
+            end
+            File.foreach(generated_xcode_build_settings_path) do |line|
+              matches = line.match(/FLUTTER_ROOT\=(.*)/)
+              return matches[1].strip if matches
+            end
+            raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}."
+          end
+
+          require File.expand_path(File.join('\''packages'\'', '\''flutter_tools'\'', '\''bin'\'', '\''podhelper'\''), flutter_root)
+
+          flutter_ios_podfile_setup
+
+          target '\''Runner'\'' do
+            use_frameworks!
+            pod '\''QuantaCoreApple'\'', :path => '\''../apple/ios'\''
+            flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+          end
+
+          post_install do |installer|
+            installer.pods_project.build_configurations.each do |config|
+              config.build_settings['\''EXCLUDED_ARCHS[sdk=iphonesimulator*]'\''] = '\''x86_64'\''
+            end
+            installer.pods_project.targets.each do |target|
+              flutter_additional_ios_build_settings(target)
+              target.build_configurations.each do |config|
+                config.build_settings['\''IPHONEOS_DEPLOYMENT_TARGET'\''] = '\''16.0'\''
+                config.build_settings['\''EXCLUDED_ARCHS[sdk=iphonesimulator*]'\''] = '\''x86_64'\''
+              end
+            end
+          end
+          """.replace("          ", ""), encoding="utf-8")
+              print("Generated standard Flutter ios/Podfile with QuantaCoreApple pod")
+          else:
+              txt = podfile.read_text(encoding="utf-8")
+              if re.search(r"^\s*#?\s*platform\s+:ios", txt, flags=re.M):
+                  txt = re.sub(r"^\s*#?\s*platform\s+:ios.*$", "platform :ios, '\''16.0'\''", txt, count=1, flags=re.M)
+              else:
+                  txt = "platform :ios, '\''16.0'\''\n" + txt
+              pod_line = "  pod '\''QuantaCoreApple'\'', :path => '\''../apple/ios'\''"
+              if "QuantaCoreApple" not in txt:
+                  m = re.search(r"(target\s+'\''Runner'\''\s+do\s*\n)", txt)
+                  if not m:
+                      raise SystemExit("FATAL: target '\''Runner'\'' block not found in ios/Podfile")
+                  txt = txt[:m.end()] + pod_line + "\n" + txt[m.end():]
+              if "EXCLUDED_ARCHS[sdk=iphonesimulator*]" not in txt:
+                  excl_block = """    target.build_configurations.each do |config|
+                config.build_settings['\''IPHONEOS_DEPLOYMENT_TARGET'\''] = '\''16.0'\''
+                config.build_settings['\''EXCLUDED_ARCHS[sdk=iphonesimulator*]'\''] = '\''x86_64'\''
+              end
+          """.replace("          ", "")
+                  txt = txt.replace(
+                      "flutter_additional_ios_build_settings(target)",
+                      "flutter_additional_ios_build_settings(target)\n" + excl_block,
+                  )
+                  txt = txt.replace(
+                      "post_install do |installer|",
+                      "post_install do |installer|\n  installer.pods_project.build_configurations.each do |c|\n    c.build_settings['\''EXCLUDED_ARCHS[sdk=iphonesimulator*]'\''] = '\''x86_64'\''\n  end",
+                  )
+              podfile.write_text(txt, encoding="utf-8")
+              print("Updated ios/Podfile with QuantaCoreApple pod + arm64 simulator arch alignment")
+          '
+          (cd ios && pod install)
+
+      - name: Build unsigned iOS arm64 app, verify quanta_* symbols, & package IPA
+        working-directory: quanta_app
+        run: |
+          flutter build ios --release --no-codesign
+
+          echo "=== Verifying native quanta_* C-ABI symbols in iphoneos Runner Mach-O ==="
+          nm -gU build/ios/iphoneos/Runner.app/Runner | grep -E "quanta_"
+          for sym in quanta_start_server_embedded quanta_stop_server_embedded quanta_server_is_running quanta_server_port quanta_last_error quanta_engine_version; do
+            nm -gU build/ios/iphoneos/Runner.app/Runner | grep -Eq "_${sym}$" || {
+              echo "FATAL: Required native FFI symbol _${sym} missing or stripped from iphoneos Runner binary!"
+              exit 1
+            }
+          done
+          echo "PASS: All 6 native quanta_* FFI symbols present in iphoneos/Runner.app/Runner"
+
+          python3 -c '
+          import plistlib
+          with open("build/ios/iphoneos/Runner.app/Info.plist", "rb") as f:
+              info = plistlib.load(f)
+          for k in ("CFBundleDisplayName", "NSLocalNetworkUsageDescription", "NSBonjourServices", "NSBluetoothAlwaysUsageDescription"):
+              assert k in info, f"Missing merged Info.plist key: {k}"
+          disp = info["CFBundleDisplayName"]
+          assert disp == "Tarkh", f"Unexpected CFBundleDisplayName: {disp}"
+          print("PASS: Merged Info.plist keys & Tarkh display name verified in Runner.app")
+          '
+          ls -la build/ios/iphoneos/Runner.app/AppIcon* build/ios/iphoneos/Runner.app/Assets.car || true
+
+          mkdir -p build/ios/ipa-unsigned/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa-unsigned/Payload/
+          (cd build/ios/ipa-unsigned && zip -qr ../Tarkh-iOS-arm64-unsigned.ipa Payload)
+          ls -lh build/ios/Tarkh-iOS-arm64-unsigned.ipa
+
+      - name: Build macOS Apple Silicon app bundle
+        working-directory: quanta_app
+        run: |
+          flutter build macos --release
+          APP_BUNDLE="build/macos/Build/Products/Release/Tarkh.app"
+          test -d "${APP_BUNDLE}" || { echo "FATAL: Expected ${APP_BUNDLE}"; ls -la build/macos/Build/Products/Release; exit 1; }
+          test -f "${APP_BUNDLE}/Contents/Resources/AppIcon.icns" || { echo "FATAL: Missing Tarkh AppIcon.icns inside macOS bundle"; exit 1; }
+          cp ../build/apple/macosx/libquanta_core.dylib "${APP_BUNDLE}/Contents/Frameworks/"
+          (cd build/macos/Build/Products/Release && zip -qr ../../../Tarkh-macOS-arm64.app.zip Tarkh.app)
+          ls -lh build/macos/Tarkh-macOS-arm64.app.zip
+
+      - name: Build iOS Simulator target & verify native quanta_* symbols
+        working-directory: quanta_app
+        run: |
+          xcrun simctl list devices available | head -n 25
+          flutter build ios --simulator --debug || {
+            echo "=== Simulator build failed — showing verbose xcodebuild tail ==="
+            flutter build ios --simulator --debug --verbose 2>&1 | tail -n 120
+            exit 1
+          }
+          ls -ld build/ios/iphonesimulator/Runner.app
+
+          echo "=== Verifying native quanta_* C-ABI symbols in iphonesimulator Runner Mach-O ==="
+          SIM_MACHO="build/ios/iphonesimulator/Runner.app/Runner"
+          if [ -f "build/ios/iphonesimulator/Runner.app/Runner.debug.dylib" ]; then
+            SIM_MACHO="build/ios/iphonesimulator/Runner.app/Runner.debug.dylib"
+          fi
+          echo "Inspecting Mach-O: ${SIM_MACHO}"
+          nm -gU "${SIM_MACHO}" | grep -E "quanta_"
+          for sym in quanta_start_server_embedded quanta_stop_server_embedded quanta_server_is_running quanta_server_port quanta_last_error quanta_engine_version; do
+            nm -gU "${SIM_MACHO}" | grep -Eq "_${sym}$" || {
+              echo "FATAL: Required native FFI symbol _${sym} missing or stripped from ${SIM_MACHO}!"
+              exit 1
+            }
+          done
+          echo "PASS: All 6 native quanta_* FFI symbols present in ${SIM_MACHO}"
+
+      - name: Upload Apple app bundles (unsigned iOS IPA + macOS .app)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarkh-apple-apps-arm64
+          path: |
+            quanta_app/build/ios/Tarkh-iOS-arm64-unsigned.ipa
+            quanta_app/build/macos/Tarkh-macOS-arm64.app.zip
+          retention-days: 14
+
+  release-upload:
+    name: Attach iOS (.ipa) & macOS Binaries to GitHub Release
+    runs-on: ubuntu-latest
+    needs: [apple-build]
+    if: github.event_name == 'release'
+    permissions:
+      contents: write
+    steps:
+      - name: Download Apple engine & desktop artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: quanta-core-apple-arm64
+          path: dist/engine
+
+      - name: Download Apple app bundles
+        uses: actions/download-artifact@v4
+        with:
+          name: tarkh-apple-apps-arm64
+          path: dist/apps
+
+      - name: Stage & upload Apple deliverables to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p dist/upload
+          cp "$(find dist/apps -name 'Tarkh-iOS-arm64-unsigned.ipa' | head -n 1)" dist/upload/Tarkh-iOS-arm64-unsigned.ipa
+          cp "$(find dist/apps -name 'Tarkh-macOS-arm64.app.zip' | head -n 1)" dist/upload/Tarkh-macOS-arm64.app.zip
+          cp "$(find dist/engine -name 'quanta_core-macos-arm64' | head -n 1)" dist/upload/quanta_core-macos-arm64
+          cp "$(find dist/engine -name 'tarkh-desktop-macos-arm64' | head -n 1)" dist/upload/tarkh-desktop-macos-arm64
+          chmod +x dist/upload/quanta_core-macos-arm64 dist/upload/tarkh-desktop-macos-arm64
+          ls -lh dist/upload/
+          gh release upload "$TAG" \
+            dist/upload/Tarkh-iOS-arm64-unsigned.ipa \
+            dist/upload/Tarkh-macOS-arm64.app.zip \
+            dist/upload/quanta_core-macos-arm64 \
+            dist/upload/tarkh-desktop-macos-arm64 \
+            --repo "${{ github.repository }}" \
+            --clobber
